@@ -5,7 +5,7 @@
  * ВАЖНО: при каждом выпуске новой версии index.html увеличьте VERSION —
  * так телефон узнает об обновлении и предложит «Обновить». */
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = 'ferma95-' + VERSION;
 const ASSETS = [
   './',

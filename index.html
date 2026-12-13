@@ -174,8 +174,10 @@ details.explain summary{cursor:pointer;color:var(--accent);font-weight:600;min-h
 .row-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 4px;background:transparent;border:0;text-align:left;cursor:pointer;min-height:56px;border-radius:8px;color:inherit;text-decoration:none}
 .row-main:hover{background:var(--surface-2)}
 .row-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.row-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-t{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}
 .row-s{font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw{white-space:nowrap}
+#j-h{scroll-margin-top:76px;outline:none}
 .row-amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .row-del{flex:none;min-width:44px;border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:10px;display:grid;place-items:center;padding:0 8px;font-size:13px;font-weight:700}
 .row-del svg{width:20px;height:20px}
@@ -186,11 +188,20 @@ details.explain summary{cursor:pointer;color:var(--accent);font-weight:600;min-h
 /* ---------- money ---------- */
 .period{display:flex;align-items:center;gap:6px;margin:12px 0 10px}
 .period-l{flex:1;text-align:center;font-weight:700;font-size:18px}
-.cat-row{margin:10px 0}
+.cat-row{display:block;width:100%;margin:2px 0;padding:8px 6px;background:transparent;border:1px solid transparent;border-radius:10px;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.cat-row:hover{background:var(--surface-2)}
+.cat-row[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.cat-hint{font-size:13px;color:var(--muted);margin:4px 6px 2px}
+.jsearch{position:relative;margin-bottom:8px}
+.jsearch input{width:100%;min-height:44px;padding:10px 14px 10px 40px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px}
+.jsearch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.jfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.jfilter .chip-x{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 8px 6px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
+.jfilter .chip-x svg{width:18px;height:18px}
 .cat-top{display:flex;justify-content:space-between;gap:10px;font-size:15px}
 .cat-top b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cat-top .pct{color:var(--muted);font-weight:500;margin-left:6px}
-.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:5px}
+.bar{display:block;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:5px}
 .bar > span{display:block;height:100%;background:var(--accent);border-radius:99px}
 .bar.inc > span{background:var(--pos)}
 .mtable{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -198,7 +209,9 @@ details.explain summary{cursor:pointer;color:var(--accent);font-weight:600;min-h
 .mtable th:first-child,.mtable td:first-child{text-align:left;padding-left:0}
 .mtable td{text-align:right;padding:0 0 0 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .mtable td:first-child button{background:none;border:0;padding:10px 0;cursor:pointer;color:var(--accent);font-weight:600;text-align:left;min-height:42px}
-.mtable tr.cur td{background:var(--accent-soft)}
+.mtable tbody tr[data-act]{cursor:pointer}
+.mtable tbody tr[data-act]:hover td{background:var(--surface-2)}
+.mtable tr.cur td,.mtable tr.cur:hover td{background:var(--accent-soft)}
 .mtable tr.tot td{font-weight:800;border-bottom:0;padding-top:10px;padding-bottom:4px}
 .mtable .dash{color:var(--muted)}
 .info{font-size:14px;color:var(--muted);margin:8px 2px}
@@ -616,7 +629,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
   const THEME_KEY = 'ferma95.theme';
   const BACKUP_KEY = 'ferma95.lastBackup';
   const INSTALL_TIP_KEY = 'ferma95.installTipHidden';
-  const APP_VERSION = '1.1.0'; // должна совпадать с VERSION в sw.js
+  const APP_VERSION = '1.2.0'; // должна совпадать с VERSION в sw.js
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -629,6 +642,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
     left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -642,7 +656,8 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
   const view = {
     herd: 'open', group: 'all',
     period: { mode: 'month', y: now.getFullYear(), m: now.getMonth() + 1 },
-    jkind: 'all', jlimit: 60
+    jkind: 'all', jlimit: 60,
+    jcat: '', jq: '' // фильтр журнала по статье и строка поиска
   };
   // blocked: сохранённые данные не прочитались — не сохраняем, чтобы не затереть их, пока пользователь не решит
   const status = { ls: null, idb: null, persisted: null, blocked: false };
@@ -882,7 +897,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
     const open = all.filter(c => c.remaining > 0), closed = all.filter(c => c.remaining === 0);
     let out = installTipHtml() + '<section class="card" aria-label="Сводка по стаду"><div class="kpis">' +
       '<div class="kpi"><span class="kpi-l">Голов в стаде</span><span class="kpi-v">' + C.groupDigits(H.heads) + '</span>' +
-      '<span class="kpi-s">Большие ' + H.byGroup.big + ' · Маленькие ' + H.byGroup.small + '</span></div>' +
+      '<span class="kpi-s"><span class="nw">Большие ' + H.byGroup.big + '</span> · <span class="nw">Маленькие ' + H.byGroup.small + '</span></span></div>' +
       '<div class="kpi"><span class="kpi-l">Падеж</span><span class="kpi-v' + (H.dead ? ' neg' : '') + '">' + C.groupDigits(H.dead) + '</span>' +
       '<span class="kpi-s">' + (H.bought ? C.pct(H.dead, H.bought) + ' от купленных' : 'нет данных') + '</span></div>' +
       '<div class="kpi wide"><span class="kpi-l">Общий итог фермы' + (H.incomplete ? ' <span class="badge warn">неполный</span>' : '') + '</span>' +
@@ -1061,23 +1076,45 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
 
     // расходы по статьям
     out += '<h2 class="sec">Расходы по статьям</h2><section class="card">' +
-      (t.expByCat.length ? t.expByCat.map(r => catRow(r, t.exp, '')).join('') : '<p class="empty-mini">Расходов за этот период нет.</p>') + '</section>';
+      (t.expByCat.length ? t.expByCat.map(r => catRow(r, t.exp, '', 'exp')).join('') + '<p class="cat-hint">Нажмите на статью — в журнале останутся только её записи.</p>' : '<p class="empty-mini">Расходов за этот период нет.</p>') + '</section>';
     if (t.incByCat.length) {
-      out += '<h2 class="sec">Приходы по статьям</h2><section class="card">' + t.incByCat.map(r => catRow(r, t.inc, 'inc')).join('') + '</section>';
+      out += '<h2 class="sec">Приходы по статьям</h2><section class="card">' + t.incByCat.map(r => catRow(r, t.inc, 'inc', 'inc')).join('') + '</section>';
     }
 
     // таблица по месяцам
     out += '<h2 class="sec">По месяцам <span class="cnt">₽</span></h2><section class="card" style="padding:6px 14px">' + monthTable(p) + '</section>';
 
     // журнал
-    const kindItems = items.filter(it => view.jkind === 'all' || it.kind === view.jkind);
-    out += '<h2 class="sec">Журнал <span class="cnt">' + kindItems.length + '</span></h2>' +
-      '<div class="chips" role="group" aria-label="Фильтр журнала" style="margin-bottom:8px">' +
+    const jl = journalFiltered(items);
+    const catName = view.jcat ? view.jcat.slice(view.jcat.indexOf('|') + 1) + (view.jcat.startsWith('inc|') ? ' (приход)' : ' (расход)') : '';
+    out += '<h2 class="sec" id="j-h" tabindex="-1">Журнал <span class="cnt" id="j-cnt">' + jl.length + '</span></h2>' +
+      '<div class="jsearch">' + ICON.search + '<input type="search" id="jq" value="' + esc(view.jq) + '" placeholder="Поиск: статья, партия, заметка, сумма" aria-label="Поиск по журналу" autocomplete="off" enterkeyhint="search"></div>' +
+      '<div class="jfilter"><div class="chips" role="group" aria-label="Фильтр журнала">' +
       [['all', 'Все'], ['inc', 'Приходы'], ['exp', 'Расходы']].map(([v, tx]) =>
-        '<button type="button" data-act="jkind" data-v="' + v + '" aria-pressed="' + (view.jkind === v) + '">' + tx + '</button>').join('') + '</div>';
-    if (!kindItems.length) out += '<p class="card empty-mini">Записей за этот период нет.</p>';
-    else {
-      const shown = kindItems.slice(0, view.jlimit);
+        '<button type="button" data-act="jkind" data-v="' + v + '" aria-pressed="' + (view.jkind === v) + '">' + tx + '</button>').join('') + '</div>' +
+      (view.jcat ? '<button type="button" class="chip-x" data-act="jcat" data-v="' + esc(view.jcat) + '" aria-label="Убрать фильтр по статье «' + esc(catName) + '»">' + esc(catName) + ICON.close + '</button>' : '') +
+      '</div><div id="jlist">' + journalListHtml(jl) + '</div>';
+    return out;
+  }
+
+  // фильтр журнала: тип, статья (с учётом типа — «Прочее» есть и в расходах, и в приходах) и поиск
+  const lcRu = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+  function journalFiltered(items) {
+    const q = lcRu(view.jq).trim();
+    const digits = q.replace(/[\s.,₽р+\u2212-]/g, '');
+    const byAmount = /^\d+$/.test(digits);
+    return items.filter(it =>
+      (view.jkind === 'all' || it.kind === view.jkind) &&
+      (!view.jcat || it.kind + '|' + it.cat === view.jcat) &&
+      (!q || lcRu(it.title + ' ' + it.cat + ' ' + it.note).includes(q) || (byAmount && C.money(it.amount, { cur: false }).replace(/\D/g, '').includes(digits))));
+  }
+
+  function journalListHtml(list) {
+    const filtered = view.jq.trim() || view.jcat;
+    if (!list.length) return '<p class="card empty-mini">' + (filtered ? 'Ничего не найдено. Измените поиск или уберите фильтр.' : 'Записей за этот период нет.') + '</p>';
+    let out = '';
+    {
+      const shown = list.slice(0, view.jlimit);
       let lastDate = '', html = '';
       for (const it of shown) {
         if (it.date !== lastDate) {
@@ -1093,15 +1130,17 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
       }
       html += '</ul></section>';
       out += html;
-      if (kindItems.length > shown.length) out += '<button type="button" class="btn block" data-act="jmore" style="margin-top:10px">Показать ещё (' + (kindItems.length - shown.length) + ')</button>';
+      if (list.length > shown.length) out += '<button type="button" class="btn block" data-act="jmore" style="margin-top:10px">Показать ещё (' + (list.length - shown.length) + ')</button>';
     }
     return out;
   }
 
-  function catRow(r, total, cls) {
+  function catRow(r, total, cls, kind) {
+    const key = kind + '|' + r.cat, on = view.jcat === key;
     const w = total ? Math.max(1, r.amount / total * 100) : 0;
-    return '<div class="cat-row"><div class="cat-top"><span>' + esc(r.cat) + '</span><b>' + R(r.amount) + '<span class="pct">' + C.pct(r.amount, total) + '</span></b></div>' +
-      '<div class="bar ' + cls + '" aria-hidden="true"><span style="width:' + w.toFixed(2) + '%"></span></div></div>';
+    return '<button type="button" class="cat-row" data-act="jcat" data-v="' + esc(key) + '" aria-pressed="' + on + '">' +
+      '<span class="cat-top"><span>' + esc(r.cat) + '</span><b>' + R(r.amount) + '<span class="pct">' + C.pct(r.amount, total) + '</span></b></span>' +
+      '<span class="bar ' + cls + '" aria-hidden="true"><span style="width:' + w.toFixed(2) + '%"></span></span></button>';
   }
 
   function monthTable(p) {
@@ -1119,7 +1158,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
       const [y, m] = k.split('-').map(Number);
       const net = r.inc - r.exp;
       const label = C.MONTHS_SHORT[m - 1] + (p.mode === 'all' ? ' ' + y : '');
-      return '<tr' + (k === curKey ? ' class="cur"' : '') + '><td><button type="button" data-act="pick-month" data-y="' + y + '" data-m="' + m + '" aria-label="Открыть ' + C.MONTHS[m - 1] + ' ' + y + '">' + label + '</button></td>' +
+      return '<tr' + (k === curKey ? ' class="cur"' : '') + ' data-act="pick-month" data-y="' + y + '" data-m="' + m + '"><td><button type="button" data-act="pick-month" data-y="' + y + '" data-m="' + m + '" aria-label="Открыть ' + C.MONTHS[m - 1] + ' ' + y + '">' + label + '</button></td>' +
         '<td>' + cell(r.inc) + '</td><td>' + cell(r.exp) + '</td><td class="' + signCls(net) + '">' + (r.inc || r.exp ? C.money(net, { cur: false, sign: true, whole: true }) : '<span class="dash">—</span>') + '</td></tr>';
     }).join('');
     return '<table class="mtable"><thead><tr><th scope="col">Месяц</th><th scope="col">Приход</th><th scope="col">Расход</th><th scope="col">Итог</th></tr></thead><tbody>' + rows +
@@ -1278,9 +1317,9 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
       body:
         fld('name', 'Название', inp('name', v.name, { maxlength: 80, placeholder: 'Например: Партия №3 (январь)' }), 'Можно не заполнять — назовём по дате покупки') +
         seg('group', [['big', 'Большие'], ['small', 'Маленькие']], v.group, 'Группа') +
-        '<div class="row2">' + fld('heads', 'Голов', intInp('heads', v.heads, '30')) + fld('date', 'Дата покупки', dateInp('date', v.date)) + '</div>' +
-        fld('price', 'Цена за голову, ₽', moneyInp('price', v.price, '60 000')) +
-        fld('weight', 'Средний вес при покупке, кг', inp('weight', v.weight == null ? '' : C.numRu(v.weight), { inputmode: 'decimal', placeholder: '195' }), 'Необязательно') +
+        '<div class="row2">' + fld('heads', 'Голов', intInp('heads', v.heads, 'напр. 30')) + fld('date', 'Дата покупки', dateInp('date', v.date)) + '</div>' +
+        fld('price', 'Цена за голову, ₽', moneyInp('price', v.price, 'напр. 60 000')) +
+        fld('weight', 'Средний вес при покупке, кг', inp('weight', v.weight == null ? '' : C.numRu(v.weight), { inputmode: 'decimal', placeholder: 'напр. 195' }), 'Необязательно') +
         fld('note', 'Заметка', area('note', v.note, 'Откуда, особенности, кому продавать…')) +
         '<p class="preview" data-preview aria-live="polite"></p>',
       onInput(form) {
@@ -1332,11 +1371,11 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
     const v = ex || { date: C.todayISO() < lot.date ? lot.date : C.todayISO(), heads: null, price: null, reason: '' };
     const title = (ex ? 'Изменить ' : '') + (isSale ? (ex ? 'продажу' : 'Продажа') : (ex ? 'падеж' : 'Падеж'));
     let body = '<div class="row2">' + fld('date', 'Дата', dateInp('date', v.date, lot.date)) +
-      fld('heads', 'Голов', '<div class="inline-fill">' + intInp('heads', v.heads, '1') +
+      fld('heads', 'Голов', '<div class="inline-fill">' + intInp('heads', v.heads, '') +
         '<button type="button" class="btn small" data-fill="' + avail + '" aria-label="Все ' + avail + '">все ' + avail + '</button></div>') + '</div>' +
       '<p class="hint" style="margin-top:-8px;margin-bottom:12px">В партии сейчас ' + C.headsTxt(c.remaining) + (ex ? ' (плюс ' + ex.heads + ' из этой записи)' : '') + '</p>';
     if (isSale) {
-      body += fld('price', 'Цена за голову, ₽', moneyInp('price', v.price, '170 000')) + '<p class="preview" data-preview aria-live="polite"></p>';
+      body += fld('price', 'Цена за голову, ₽', moneyInp('price', v.price, 'напр. 170 000')) + (ex ? '' : lastPriceHtml(lot)) + '<p class="preview" data-preview aria-live="polite"></p>';
     } else {
       body += fld('reason', 'Причина', inp('reason', v.reason, { maxlength: 200, list: 'death-reasons', placeholder: 'Например: пневмония' }) +
         '<datalist id="death-reasons"><option value="Пневмония"><option value="Травма"><option value="Отравление"><option value="Расстройство ЖКТ"><option value="Причина неизвестна"></datalist>') +
@@ -1347,7 +1386,9 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
       body,
       onOpen(root) {
         const b = $('[data-fill]', root);
-        b.addEventListener('click', () => { const f = $('form', root); f.elements.heads.value = b.dataset.fill; f.dispatchEvent(new Event('input')); });
+        b.addEventListener('click', () => { const f = $('form', root); f.elements.heads.value = b.dataset.fill; f.elements.heads.dispatchEvent(new Event('input', { bubbles: true })); });
+        const lp = $('[data-last-price]', root);
+        if (lp) lp.addEventListener('click', () => { const f = $('form', root); f.elements.price.value = C.moneyInput(Number(lp.dataset.lastPrice)); f.elements.price.dispatchEvent(new Event('input', { bubbles: true })); });
       },
       onInput(form) {
         const h = C.parseIntStrict(form.elements.heads.value);
@@ -1380,6 +1421,16 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
     });
   }
 
+  // последняя цена продажи: сначала по этой партии, иначе по любой — чтобы не вводить заново
+  function lastPriceHtml(lot) {
+    const pick = arr => arr.reduce((best, x) => (!best || x.date >= best.date ? x : best), null); // при равных датах — введённая позже
+    const own = pick(lot.sales);
+    const any = own || pick(state.lots.flatMap(l => l.sales));
+    if (!any) return '';
+    return '<div class="chips" style="margin:-4px 0 12px"><button type="button" data-last-price="' + any.price + '">' +
+      (own ? 'Как в прошлый раз' : 'Как в последней продаже') + ': ' + M(any.price) + '</button></div>';
+  }
+
   function removeItem(listName, lotId, itemId) {
     const names = { sales: 'Продажа удалена', deaths: 'Запись о падеже удалена', records: 'Запись удалена' };
     commit(s => { const L = findIn(s, lotId); if (L) L[listName] = L[listName].filter(x => x.id !== itemId); }, names[listName], { undo: true });
@@ -1397,7 +1448,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
           '<label><input type="radio" name="type" value="' + t.id + '"' + (t.id === v.type ? ' checked' : '') + '><span>' + t.label + '</span></label>').join('') + '</div></fieldset>' +
         '<div class="row2">' + fld('date', 'Дата', dateInp('date', v.date, lot.date)) +
         fld('cost', 'Стоимость, ₽', moneyInp('cost', v.cost || null, 'необязательно')) + '</div>' +
-        fld('weight', 'Средний вес, кг', inp('weight', v.weight == null ? '' : C.numRu(v.weight), { inputmode: 'decimal', placeholder: '420' }), 'Необязательно. Нужен для расчёта привеса') +
+        fld('weight', 'Средний вес, кг', inp('weight', v.weight == null ? '' : C.numRu(v.weight), { inputmode: 'decimal', placeholder: 'напр. 420' }), 'Необязательно. Нужен для расчёта привеса') +
         fld('note', 'Заметка', area('note', v.note, 'Препарат, сколько голов, комментарий')) +
         '<p class="hint">Стоимость попадёт в расходы этой партии и в журнал «Деньги» автоматически.</p>',
       onInput(form) { $('[data-field="weight"]', form).hidden = form.elements.type.value !== 'weigh'; },
@@ -1434,7 +1485,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
         seg('kind', [['exp', 'Расход'], ['inc', 'Приход']], k, 'Тип') +
         '<div id="cat-wrap">' + chips('cat', k === 'exp' ? C.EXP_CATS : C.INC_CATS, v.cat, 'Статья') + '</div>' +
         '<div id="recent-wrap"></div>' +
-        '<div class="row2">' + fld('amount', 'Сумма, ₽', moneyInp('amount', v.amount, '10 000')) + fld('date', 'Дата', dateInp('date', v.date)) + '</div>' +
+        '<div class="row2">' + fld('amount', 'Сумма, ₽', moneyInp('amount', v.amount, 'напр. 10 000')) + fld('date', 'Дата', dateInp('date', v.date)) + '</div>' +
         fld('note', 'Заметка', area('note', v.note, 'Что именно, у кого, сколько')) +
         '<p class="preview" data-preview aria-live="polite"></p>',
       onOpen(root) {
@@ -1765,7 +1816,20 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
     'period-prev': () => shiftPeriod(-1),
     'period-next': () => shiftPeriod(1),
     'pick-month': t => { view.period = { mode: 'month', y: Number(t.dataset.y), m: Number(t.dataset.m) }; view.jlimit = 60; render(); },
-    'jkind': t => { view.jkind = t.dataset.v; view.jlimit = 60; render(); },
+    'jkind': t => {
+      view.jkind = t.dataset.v; view.jlimit = 60;
+      if (view.jcat && view.jkind !== 'all' && !view.jcat.startsWith(view.jkind + '|')) view.jcat = '';
+      render();
+    },
+    'jcat': t => {
+      view.jcat = view.jcat === t.dataset.v ? '' : t.dataset.v;
+      view.jlimit = 60;
+      if (view.jcat && view.jkind !== 'all' && !view.jcat.startsWith(view.jkind + '|')) view.jkind = 'all';
+      render();
+      // после перерисовки нажатой кнопки нет — переносим фокус на заголовок журнала
+      const h = $('#j-h');
+      if (h) { h.focus({ preventScroll: true }); if (view.jcat && t.classList.contains('cat-row')) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    },
     'jmore': () => { view.jlimit += 100; render(); },
     'sheet-close': () => closeSheet(),
     'sheet-delete': () => { if (sheet && sheet.cfg.onDelete) sheet.cfg.onDelete(); },
@@ -1812,6 +1876,17 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
     if (t.hasAttribute('data-twotap') && !t.classList.contains('armed')) { e.preventDefault(); arm(t); return; }
     const fn = actions[t.dataset.act];
     if (fn) { e.preventDefault(); fn(t, e); }
+  });
+
+  // поиск по журналу: перерисовываем только список, чтобы поле не теряло фокус и клавиатура не закрывалась
+  document.addEventListener('input', e => {
+    if (!e.target || e.target.id !== 'jq') return;
+    view.jq = e.target.value;
+    view.jlimit = 60;
+    const jl = journalFiltered(calc.journal.filter(it => inPeriod(it.date, view.period)));
+    const box = $('#jlist'), cnt = $('#j-cnt');
+    if (box) box.innerHTML = journalListHtml(jl);
+    if (cnt) cnt.textContent = jl.length;
   });
 
   // изменения из другой вкладки
