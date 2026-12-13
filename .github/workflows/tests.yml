@@ -1,0 +1,26 @@
+# Автопроверка: при каждой отправке на GitHub запускаются тесты расчётов.
+# Если тесты упали — на странице репозитория у коммита появится красный крестик,
+# а GitHub пришлёт письмо владельцу. Сайт при этом публикуется как обычно,
+# поэтому выпускать обновления лучше через node tools/release.js — он не отправит версию с ошибкой.
+name: Тесты
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Тесты расчётного ядра и файлов приложения
+        run: node tests/core.test.js
